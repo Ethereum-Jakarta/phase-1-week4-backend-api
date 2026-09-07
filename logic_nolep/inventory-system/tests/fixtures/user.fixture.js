@@ -1,42 +1,33 @@
-import bcrypt, { hash } from 'bcryptjs';
 import { faker } from '@faker-js/faker';
-import { prisma } from '../../prisma/index.ts';
+import bcrypt from 'bcryptjs';
+import { prisma } from '../../prisma/prisma.ts';
 
 const password = 'password1';
 const salt = bcrypt.genSaltSync(8);
 const hashedPassword = bcrypt.hashSync(password, salt);
 
-export const userOne = {
-  id: faker.string.uuid(),
-  name: faker.person.fullName(),
-  email: faker.internet.email().toLowerCase(),
-  password,
-  role: 'user',
-  isEmailVerified: false,
-};
+class User {
+  constructor(role, password) {
+    this.id = faker.string.uuid();
+    this.name = faker.person.fullName();
+    this.email = faker.internet.email().toLowerCase();
+    this.password = password;
+    this.role = role;
+  }
+}
 
-export const userTwo = {
-  id: faker.string.uuid(),
-  name: faker.person.fullName(),
-  email: faker.internet.email().toLowerCase(),
-  password,
-  role: 'user',
-  isEmailVerified: false,
-};
-
-export const admin = {
-  id: faker.string.uuid(),
-  name: faker.person.fullName(),
-  email: faker.internet.email().toLowerCase(),
-  password,
-  role: 'admin',
-  isEmailVerified: false,
-};
+export const userOne = new User('USER', password);
+export const userTwo = new User('USER', password);
+export const admin = new User('ADMIN', password);
 
 export const insertUsers = async (users) => {
-  const userToInsert = users.map((user) => ({ ...user, password: hashedPassword }));
-
+  users = users.map((user) => ({
+    ...user,
+    email: user.email.toLowerCase(),
+    password: hashedPassword,
+  }));
   await prisma.user.createMany({
-    data: userToInsert,
+    data: users,
+    skipDuplicates: true,
   });
 };

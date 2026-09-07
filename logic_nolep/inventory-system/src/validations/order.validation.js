@@ -1,51 +1,114 @@
-import { objectId } from "./custom.validation";
-import Joi from 'joi';
+import { z } from 'zod';
+import { uuid } from './custom.validation.js';
 
-const createOrder = {
-  body: Joi.object().keys({
-    date: Joi.date().required(),
-    // totalPrice will be computed server-side from orderItems
-    totalPrice: Joi.number().min(0).optional(),
-    customerName: Joi.string().required(),
-    customerEmail: Joi.string().email().required(),
-    userId: Joi.string().custom(objectId).required(),
-    orderItems: Joi.array().items(
-      Joi.object().keys({
-        productId: Joi.string().custom(objectId).required(),
-        quantity: Joi.number().integer().min(1).required()
-      })
-    ).min(1).required(),
-  }),
-}
+export const createOrder = {
+  body: z
+    .object({
+      customerName: z
+        .string({ message: 'Require customer name' })
+        .trim()
+        .min(3, 'Require minimum 3 characters of customer name')
+        .max(100, 'Require maximum 100 characters of customer name'),
 
-const getOrder = {
-  params: Joi.object().keys({
-    orderId: Joi.string().custom(objectId).required()
+      customerEmail: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .email('Require valid email format')
+        .or(z.literal(''))
+        .transform((val) => (val === '' ? null : val))
+        .optional(),
+
+      items: z
+        .array(
+          z.object({
+            productId: uuid,
+
+            quantity: z
+              .number({ message: 'Require product quantity' })
+              .int('Require integer number')
+              .positive('Require minimum 1 quantity'),
+          }),
+          { message: 'Require products' }
+        )
+        .min(1, 'Require minimum 1 product in order')
+        .refine(
+          (items) => {
+            const productIds = items.map((item) => item.productId);
+            return new Set(productIds).size === productIds.length;
+          },
+          { message: 'Duplicate product detected' }
+        ),
+    })
+    .strict('Contains invalid property'),
+};
+
+export const getOrderById = {
+  params: z.object({
+    id: uuid,
   }),
 };
 
-const updateOrder = {
-  params: Joi.object().keys({
-    orderId: Joi.string().custom(objectId).required()
+export const updateOrder = {
+  params: z.object({
+    id: uuid,
   }),
-  body: Joi.object().keys({
-    date: Joi.date().optional(),
-    totalPrice: Joi.number().min(0).optional(),
-    customerName: Joi.string().optional(),
-    customerEmail: Joi.string().email().optional(),
-    userId: Joi.string().custom(objectId).optional(),
-  }).min(1),
+  body: z
+    .object({
+      customerName: z
+        .string()
+        .trim()
+        .min(3, 'Require minimum 3 characters of customer name')
+        .max(100, 'Require maximum 100 characters of customer name')
+        .optional(),
+
+      customerEmail: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .email('Require valid email format')
+        .or(z.literal(''))
+        .transform((val) => (val === '' ? null : val))
+        .nullable()
+        .optional(),
+
+      items: z
+        .array(
+          z.object({
+            productId: uuid,
+
+            quantity: z
+              .number({ message: 'Require product quantity' })
+              .int('Require integer number')
+              .positive('Require minimum 1 quantity'),
+          })
+        )
+        .min(1, 'Require minimum 1 product in order')
+        .refine(
+          (items) => {
+            const productIds = items.map((item) => item.productId);
+            return new Set(productIds).size === productIds.length;
+          },
+          { message: 'Duplicate product detected' }
+        )
+        .optional(),
+
+      status: z
+        .enum(['PENDING', 'COMPLETED', 'CANCELLED'], {
+          errorMap: () => ({
+            message: 'Require one of PENDING, COMPLETED, and CANCELLED',
+          }),
+        })
+        .optional(),
+    })
+    .strict('Contains invalid property')
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'Require update minimum 1 property',
+    }),
 };
 
-const deleteOrder = {
-  params: Joi.object().keys({
-    orderId: Joi.string().custom(objectId).required()
+export const deleteOrder = {
+  params: z.object({
+    id: uuid,
   }),
-};
-
-export default {
-  createOrder,
-  getOrder,
-  updateOrder,
-  deleteOrder
 };

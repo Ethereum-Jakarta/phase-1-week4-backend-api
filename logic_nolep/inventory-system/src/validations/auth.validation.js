@@ -1,29 +1,58 @@
-import Joi from 'joi';
-import { password } from './custom.validation';
+import { z } from 'zod';
+import { password } from './custom.validation.js';
 
-const register = {
-  body: Joi.object().keys({
-    email: Joi.string().required().email(),
-    password: Joi.string().required().custom(password),
-    name: Joi.string().required(),
+export const registerOrCreateUser = {
+  body: z.object({
+    name: z
+      .string({ message: 'Require user name' })
+      .trim()
+      .min(3, 'Require minimum 3 characters for user name')
+      .max(100, 'Require maximum 100 characters for user name'),
+
+    email: z
+      .string({ message: 'Require email' })
+      .trim()
+      .toLowerCase()
+      .pipe(z.email('Required valid email format')),
+
+    password: password,
+
+    role: z
+      .enum(['USER', 'ADMIN'], {
+        errorMap: () => ({ message: 'Role must be ADMIN OR USER' }),
+      })
+      .optional(),
   }),
 };
 
-const login = {
-  body: Joi.object().keys({
-    email: Joi.string().required(),
-    password: Joi.string().required(),
+export const login = {
+  body: z.object({
+    email: z
+      .string({ message: 'Require email' })
+      .trim()
+      .pipe(z.email('Require valid email format')),
+    password: password,
   }),
 };
 
-const logout = {
-  body: Joi.object().keys({
-    refreshToken: Joi.string().required(),
+export const refreshToken = {
+  body: z.object({
+    refreshToken: z.string({ message: 'Require refresh token' }).trim(),
   }),
 };
 
-export default {
-  register,
-  login,
-  logout,
+export const forgotPassword = {
+  body: z.object({
+    email: z
+      .string({ message: 'Require email' })
+      .trim()
+      .pipe(z.email('Require valid email format')),
+  }),
+};
+
+export const resetPassword = {
+  body: z.object({
+    token: z.string({ message: 'Require reset password token' }).trim(),
+    newPassword: password,
+  }),
 };

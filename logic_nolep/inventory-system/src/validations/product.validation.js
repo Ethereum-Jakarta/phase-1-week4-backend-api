@@ -1,46 +1,67 @@
-import Joi from 'joi';
-import { objectId } from './custom.validation';
+import { z } from 'zod';
+import { uuid } from './custom.validation.js';
 
-const createProduct = {
-  body: Joi.object().keys({
-    name: Joi.string().required(),
-    description: Joi.string().allow('', null).optional(),
-    price: Joi.number().min(0).required(),
-    quantityInStock: Joi.number().integer().min(0).required(),
-    categoryId: Joi.string().custom(objectId).optional(),
-    userId: Joi.string().custom(objectId).optional(),
+export const getProductById = {
+  params: z.object({
+    id: uuid,
   }),
 };
 
-const getProduct = {
-  params: Joi.object().keys({
-    productId: Joi.string().custom(objectId).required()
+export const createProduct = {
+  body: z.object({
+    name: z
+      .string({ message: 'Require product name' })
+      .trim()
+      .min(3, 'Minimum 3 characters for product name'),
+
+    description: z.string().trim().optional(),
+
+    price: z.coerce
+      .number({ message: 'Require product price' })
+      .positive('Price must be higher than 0'),
+
+    quantityInStock: z.coerce
+      .number({ message: 'Require product stock' })
+      .int('Require integer')
+      .nonnegative('Product stock can not negative'),
+
+    categoryId: uuid,
   }),
 };
 
-const updateProduct = {
-  params: Joi.object().keys({
-    productId: Joi.string().custom(objectId).required(),
+export const updateProduct = {
+  params: z.object({
+    id: uuid,
   }),
-  body: Joi.object().keys({
-    name: Joi.string().optional(),
-    description: Joi.string().allow('', null).optional(),
-    price: Joi.number().min(0).optional(),
-    quantityInStock: Joi.number().integer().min(0).optional(),
-    categoryId: Joi.string().custom(objectId).allow('', null).optional(),
-    userId: Joi.string().custom(objectId).allow('', null).optional()
-  }).min(1),
+  body: z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(3, 'Minimum 3 characters for product name')
+        .optional(),
+
+      description: z.string().trim().nullable().optional(),
+
+      price: z.coerce.number().positive('Price must higher than 0').optional(),
+
+      quantityInStock: z.coerce
+        .number()
+        .int('Require integer')
+        .nonnegative('Product stock can not negative')
+        .optional(),
+
+      categoryId: uuid.optional(),
+
+      userId: uuid.optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'Require update minimum 1 property',
+    }),
 };
 
-const deleteProduct = {
-  params: Joi.object().keys({
-    productId: Joi.string().custom(objectId).required(),
+export const deleteProduct = {
+  params: z.object({
+    id: uuid,
   }),
-};
-
-export default {
-  createProduct,
-  getProduct,
-  updateProduct,
-  deleteProduct
 };

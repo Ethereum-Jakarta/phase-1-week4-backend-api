@@ -1,79 +1,65 @@
-import { status } from 'http-status';
-import catchAsync from '../utils/catchAsync';
-import { productService } from '../service';
+import httpStatus from 'http-status';
+import { productService } from '../services/';
+import { ApiError } from '../utils/ApiError.js';
+import { catchAsync } from '../utils/catchAsync.js';
+import { pick } from '../utils/pick.js';
 
 export const createProduct = catchAsync(async (req, res) => {
+  const userId = req.user.id;
+  req.body.userId = userId;
+
   const product = await productService.createProduct(req.body);
 
-  res.status(status.CREATED).send({
-    status: status.CREATED,
-    message: 'Created product success',
-    data: product
+  res.status(httpStatus.CREATED).json({
+    status: httpStatus.CREATED,
+    message: 'Create product success',
+    data: product,
   });
 });
 
 export const getProducts = catchAsync(async (req, res) => {
-  const { page, size } = req.query;
-  const result = await productService.getProducts(page, size);
+  const filter = pick(req.query, ['name', 'category']);
+  const options = pick(req.query, ['page', 'limit', 'sortBy']);
 
-  res.status(status.OK).send({
-    status: status.OK,
+  const result = await productService.queryProducts(filter, options);
+
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
     message: 'Get products success',
-    data: result.data,
-    meta: result.meta,
+    data: result,
   });
 });
 
 export const getProductById = catchAsync(async (req, res) => {
-  const product = await productService.getProductById(req.params.productId);
+  const product = await productService.getProductById(req.params.id);
 
-  res.status(status.OK).send({
-    status: status.OK,
+  if (!product) {
+    throw new ApiError(httpStatus.NOT_FOUND, 'Product not found');
+  }
+
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
     message: 'Get product success',
-    data: product
+    data: product,
   });
 });
 
 export const updateProduct = catchAsync(async (req, res) => {
-  const product = await productService.updateProductById(req.params.productId, req.body);
+  const product = await productService.updateProduct(req.params.id, req.body);
 
-  res.status(status.OK).send({
-    status: status.OK,
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
     message: 'Update product success',
-    data: product
+    data: product,
   });
 });
 
 export const deleteProduct = catchAsync(async (req, res) => {
-  await productService.deleteProductById(req.params.productId);
+  await productService.deleteProduct(req.params.id);
 
-  res.status(status.OK).send({
-    status: status.OK,
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
     message: 'Delete product success',
-    data: null
-  });
-});
-
-export const getProductsByUser = catchAsync(async (req, res) => {
-  const { page, size } = req.query;
-  const result = await productService.getProductsByUser(req.params.userId, page, size);
-
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Get product by user success',
-    data: result.data,
-    meta: result.meta,
-  });
-});
-
-export const searchProducts = catchAsync(async (req, res) => {
-  const { q, page, size } = req.query;
-  const result = await productService.searchProductsByCategory(q, page, size);
-
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Search products by category success',
-    data: result.data,
-    meta: result.meta,
+    data: null,
   });
 });

@@ -1,26 +1,50 @@
 import express from 'express';
-import auth from '../../middlewares/auth.js';
-import authorize from '../../middlewares/authorize.js';
-import validate from '../../middlewares/validate.js';
-import * as userController from '../../controllers/user.controller.js';
-import { userValidation } from '../../validations';
+import { userController } from '../../controllers';
+import { auth } from '../../middlewares/auth.js';
+import { authorize } from '../../middlewares/authorize.js';
+import { validate } from '../../middlewares/validate.js';
+import {
+  authValidation,
+  queryValidation,
+  userValidation,
+} from '../../validations';
 
 const router = express.Router();
 
 router
   .route('/')
-  .post(auth(), authorize('admin'), validate(userValidation.createUser), userController.createUser)
-  .get(auth(), authorize('admin'), userController.getUsers);
+  .get(
+    auth(),
+    authorize('ADMIN'),
+    validate(queryValidation.query),
+    userController.getUsers
+  )
+  .post(
+    auth(),
+    authorize('ADMIN'),
+    validate(authValidation.registerOrCreateUser),
+    userController.createUser
+  );
 
 router
-  .route('/email/:userEmail')
-  .get(auth(), authorize('admin'), validate(userValidation.getUser), userController.getUserByEmail);
-
-router
-  .route('/:userId')
-  .get(auth(), authorize('admin'), validate(userValidation.getUser), userController.getUserById)
-  .patch(auth(), authorize('admin'), validate(userValidation.updateUser), userController.updateUser)
-  .delete(auth(), authorize('admin'), validate(userValidation.deleteUser), userController.deleteUser);
+  .route('/:id')
+  .get(
+    auth(),
+    authorize('ADMIN'),
+    validate(userValidation.getUserById),
+    userController.getUserById
+  )
+  .patch(
+    auth(),
+    authorize('ADMIN'),
+    validate(userValidation.updateUser),
+    userController.updateUser
+  )
+  .delete(
+    auth(),
+    authorize('ADMIN'),
+    validate(userValidation.deleteUser),
+    userController.deleteUser
+  );
 
 export default router;
-

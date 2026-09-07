@@ -1,36 +1,40 @@
-import Joi from 'joi';
-import { objectId } from './custom.validation';
+import { z } from 'zod';
+import { uuid } from './custom.validation.js';
 
-const createCategory = {
-  body: Joi.object().keys({
-    name: Joi.string().required(),
+export const createCategory = {
+  body: z.object({
+    name: z
+      .string({ message: 'Require category name' })
+      .trim()
+      .min(3, 'Category name must be at least 3 characters'),
   }),
 };
 
-const getCategory = {
-  params: Joi.object().keys({
-    categoryId: Joi.string().custom(objectId),
+export const getCategoryById = {
+  params: z.object({
+    id: uuid,
   }),
 };
 
-const updateCategory = {
-  params: Joi.object().keys({
-    categoryId: Joi.required().custom(objectId),
+export const updateCategory = {
+  params: z.object({
+    id: uuid,
   }),
-  body: Joi.object().keys({
-    name: Joi.string(),
-  }).min(1),
+  body: z
+    .object({
+      name: z
+        .string({ message: 'Require category name' })
+        .trim()
+        .min(3, 'Category name must be at least 3 characters')
+        .optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'Require update minimum 1 property',
+    }),
 };
 
-const deleteCategory = {
-  params: Joi.object().keys({
-    categoryId: Joi.string().custom(objectId),
+export const deleteCategory = {
+  params: z.object({
+    id: uuid,
   }),
-};
-
-export default {
-  createCategory,
-  getCategory,
-  updateCategory,
-  deleteCategory
 };

@@ -1,61 +1,65 @@
-import { status } from 'http-status';
-import catchAsync from '../utils/catchAsync';
-import { categoryService } from '../service';
+import httpStatus from 'http-status';
+import { categoryService } from '../services';
+import { ApiError } from '../utils/ApiError.js';
+import { catchAsync } from '../utils/catchAsync.js';
+import { pick } from '../utils/pick.js';
 
-const createCategory = catchAsync(async (req, res) => {
+export const createCategory = catchAsync(async (req, res) => {
   const category = await categoryService.createCategory(req.body);
 
-  res.status(status.CREATED).send({
-    status: status.CREATED,
-    message: 'Create Category Success',
-    data: category
+  res.status(httpStatus.CREATED).json({
+    status: httpStatus.CREATED,
+    message: 'Create category success',
+    data: category,
   });
 });
 
-const getCategories = catchAsync(async (req, res) => {
-  const result = await categoryService.queryCategories();
+export const getCategories = catchAsync(async (req, res) => {
+  const filter = pick(req.query, ['name']);
+  const options = pick(req.query, ['sortBy', 'limit', 'page']);
 
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Get Categories Success',
-    data: result
+  const result = await categoryService.queryCategories(filter, options);
+
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
+    message: 'Get categories success',
+    data: result,
   });
 });
 
-const getCategory = catchAsync(async (req, res) => {
-  const category = await categoryService.getCategoryById(req.params.categoryId);
+export const getCategoryById = catchAsync(async (req, res) => {
+  const category = await categoryService.getCategoryById(req.params.id);
 
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Get Category Success',
-    data: category
+  if (!category) {
+    throw new ApiError(httpStatus.NOT_FOUND, 'Category not found');
+  }
+
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
+    message: 'Get category success',
+    data: category,
   });
 });
 
-const updateCategory = catchAsync(async (req, res) => {
-  const category = await categoryService.updateCategoryById(req.params.categoryId, req.body);
+export const updateCategory = catchAsync(async (req, res) => {
+  const updatedCategory = await categoryService.updateCategoryById(
+    req.params.id,
+    req.body
+  );
 
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Update Category Success',
-    data: category
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
+    message: 'Update category success',
+    data: updatedCategory,
   });
 });
 
-const deleteCategory = catchAsync(async (req, res) => {
-  await categoryService.deleteCategoryById(req.params.categoryId);
+export const deleteCategory = catchAsync(async (req, res) => {
+  await categoryService.deleteCategoryById(req.params.id);
 
-  res.status(status.OK).send({
-    status: status.OK,
-    message: 'Delete Category Success',
-    data: null
+  res.status(httpStatus.OK).json({
+    status: httpStatus.OK,
+    message: 'Delete category success',
+    data: null,
   });
 });
-
-export default {
-  createCategory,
-  getCategories, 
-  getCategory,
-  updateCategory,
-  deleteCategory
-};

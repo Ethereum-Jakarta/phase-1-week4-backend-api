@@ -1,21 +1,32 @@
-import Joi from 'joi';
-import { status } from 'http-status';
-import pick from '../utils/pick.js';
-import ApiError from '../utils/ApiError.js';
+import { z } from 'zod';
+import { pick } from '../utils/pick.js';
 
-const validate = (schema) => (req, res, next) => {
-  const validSchema = pick(schema, ['params', 'query', 'body']);
+const validate = (schema) => (req, _res, next) => {
+  const validSchema = pick(schema, ['body', 'query', 'params']);
   const object = pick(req, Object.keys(validSchema));
-  const { value, error } = Joi.compile(validSchema)
-    .prefs({ errors: { label: 'key' }, abortEarly: false })
-    .validate(object);
-    
-  if (error) {
-    const errorMessage = error.details.map((details) => details.message).join(', ');
-    return next(new ApiError(status.BAD_REQUEST, errorMessage));
-  }
-  Object.assign(req, value);
-  return next();
-}
 
-export default validate;
+  const parsed = z.object(validSchema).safeParse(object);
+
+  if (!parsed.success) {
+    return next(parsed.error);
+  }
+
+  if (parsed.data.body) {
+    req.body = parsed.data.body;
+  }
+
+  if (parsed.data.params) {
+    req.params = parsed.data.params;
+  }
+
+  if (parsed.data.query) {
+    for (const key in req.query) {
+      delete req.query[key];
+    }
+    Object.assign(req.query, parsed.data.query);
+  }
+
+  return next();
+};
+
+export { validate };

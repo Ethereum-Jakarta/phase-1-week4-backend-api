@@ -1,18 +1,22 @@
-import { faker } from "@faker-js/faker";
-import { prisma } from "../../prisma";
+import { faker } from '@faker-js/faker';
+import { prisma } from '../../prisma/prisma.ts';
 
-export const categoryOne = {
-  id: faker.string.uuid(),
-  name: 'Electronics',
-};
+class Category {
+  constructor() {
+    this.id = faker.string.uuid();
+    this.name = faker.commerce.product();
+  }
+}
 
-export const categoryTwo = {
-  id: faker.string.uuid(),
-  name: 'Books'
-};
+export const categoryOne = new Category();
+export const categoryTwo = new Category();
+export const categoryThree = new Category();
+export const categoryFour = new Category();
+export const categoryFive = new Category();
 
 export const insertCategories = async (categories) => {
   await prisma.category.createMany({
     data: categories,
+    skipDuplicates: true,
   });
 };

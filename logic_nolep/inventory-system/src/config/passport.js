@@ -1,7 +1,7 @@
-import { Strategy as JwtStrategy, ExtractJwt } from 'passport-jwt';
+import { ExtractJwt, Strategy as JwtStrategy } from 'passport-jwt';
+import { prisma } from '../../prisma/prisma.js';
 import config from './config.js';
-import tokenTypes from './tokens.js';
-import { prisma } from '../../prisma/';
+import { tokenTypes } from './tokens.js';
 
 const jwtOptions = {
   secretOrKey: config.jwt.secret,
@@ -11,21 +11,20 @@ const jwtOptions = {
 const jwtVerify = async (payload, done) => {
   try {
     if (payload.type !== tokenTypes.ACCESS) {
-      throw new Error('Invalid token type');
+      throw new Error('Invalid token type.');
     }
 
-    const user = await prisma.user.findFirst({ where: { id: payload.sub } });
+    const user = await prisma.user.findFirst({
+      where: { id: payload.sub },
+    });
+    if (!user) return done(null, false);
 
-    if (!user) {
-      return done(null, false);
-    }
-    
-      done(null, user);
-    } catch (error) {
-
-      done(error, false);
-    }
+    done(null, user);
+  } catch (error) {
+    done(error, false);
+  }
 };
 
-export const jwtStrategy = new JwtStrategy(jwtOptions, jwtVerify);
+const jwtStrategy = new JwtStrategy(jwtOptions, jwtVerify);
 
+export { jwtStrategy };
